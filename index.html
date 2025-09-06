@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DI Taikymo Tyrimas | Malsena</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Amber and Stone -->
+    <!-- Application Structure Plan: The application is structured into four thematic, task-oriented sections accessible via a top navigation bar: 1. Pagrindinis (Dashboard) for a high-level strategic overview and AI maturity path. 2. Pritaikymo Sritys (Application Areas) for a deep dive into department-specific opportunities, using an interactive filtering system to combine best practices, international examples, and pilot ideas. This is the core interactive element. 3. Strategija ir Rizikos (Strategy & Risks) featuring an interactive matrix for pilot project prioritization and a clear breakdown of risks. 4. DI Kontekstas (AI Context) as a reference section. This structure was chosen to move away from a linear report format and allow managers to quickly access information relevant to their roles, fostering exploration and better decision-making. -->
+    <!-- Visualization & Content Choices: 1. AI Maturity Path: Report Info -> Strategic roadmap. Goal -> Show progression. Viz -> HTML/Tailwind timeline diagram. Interaction -> Hover states. Justification -> Intuitive visualization of a phased approach. Method -> HTML/CSS. 2. Departmental Opportunities: Report Info -> DI use-cases by department. Goal -> Organize & Compare. Viz -> Filterable content cards. Interaction -> JS button filters. Justification -> Allows users to focus on their specific area of interest, making dense information manageable. Method -> Vanilla JS. 3. Pilot Project Matrix: Report Info -> Pilot project suggestions. Goal -> Relate & Prioritize. Viz -> Scatter Plot. Interaction -> Hover tooltips for details. Justification -> Classic strategic tool to visualize impact vs. effort. Library -> Chart.js. 4. Risks: Report Info -> Challenges. Goal -> Organize. Viz -> Accordion list. Interaction -> Click to expand/collapse. Justification -> Condenses text-heavy info into a clean UI. Method -> Vanilla JS. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fefce8; /* amber-50 */
+            color: #292524; /* stone-800 */
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link.active {
+            color: #b45309; /* amber-700 */
+            border-bottom-color: #b45309; /* amber-700 */
+        }
+        .nav-link:hover {
+            color: #d97706; /* amber-600 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 500px;
+            }
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .filter-btn {
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .filter-btn.active {
+            background-color: #b45309;
+            color: white;
+        }
+        .category-card {
+            transition: opacity 0.5s, transform 0.5s;
+            will-change: opacity, transform;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <span class="font-bold text-xl text-amber-700">Malsena</span>
+                    <span class="ml-2 text-stone-600">DI Strategijos Ataskaita</span>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#pagrindinis" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-stone-700">Pagrindinis</a>
+                        <a href="#sritys" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-stone-700">Pritaikymo Sritys</a>
+                        <a href="#strategija" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-stone-700">Strategija ir Rizikos</a>
+                        <a href="#kontekstas" class="nav-link px-3 py-2 rounded-md text-sm font-medium text-stone-700">DI Kontekstas</a>
+                    </div>
+                </div>
+                <div class="-mr-2 flex md:hidden">
+                    <button id="mobile-menu-button" type="button" class="bg-white inline-flex items-center justify-center p-2 rounded-md text-stone-400 hover:text-stone-500 hover:bg-stone-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500" aria-controls="mobile-menu" aria-expanded="false">
+                        <span class="sr-only">Atidaryti meniu</span>
+                        <div id="hamburger-icon" class="block h-6 w-6">
+                            <span class="block w-full h-0.5 bg-current"></span>
+                            <span class="block w-full h-0.5 bg-current mt-1.5"></span>
+                            <span class="block w-full h-0.5 bg-current mt-1.5"></span>
+                        </div>
+                        <div id="close-icon" class="hidden h-6 w-6">
+                            <span class="block w-5/6 h-0.5 bg-current transform rotate-45 translate-y-0.5"></span>
+                            <span class="block w-5/6 h-0.5 bg-current transform -rotate-45 -translate-y-1"></span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <div class="md:hidden hidden" id="mobile-menu">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#pagrindinis" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-stone-700">Pagrindinis</a>
+                <a href="#sritys" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-stone-700">Pritaikymo Sritys</a>
+                <a href="#strategija" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-stone-700">Strategija ir Rizikos</a>
+                <a href="#kontekstas" class="nav-link block px-3 py-2 rounded-md text-base font-medium text-stone-700">DI Kontekstas</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+
+        <!-- Pagrindinis Section -->
+        <section id="pagrindinis" class="content-section">
+            <div class="text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-amber-800">Dirbtinio Intelekto Potencialas</h1>
+                <p class="mt-4 text-lg text-stone-600 max-w-3xl mx-auto">Strateginis tyrimas apie DI taikymo galimybes UAB „Malsena“, siekiant didinti efektyvumą, inovacijas ir konkurencinį pranašumą per artimiausius 3–5 metus.</p>
+            </div>
+
+            <div class="mt-12 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-amber-100">
+                    <h3 class="text-2xl font-bold text-amber-700">3-5 Metai</h3>
+                    <p class="mt-2 text-stone-600">Numatomas laikotarpis, per kurį DI sprendimai gali sukurti apčiuopiamą vertę ir tapti neatsiejama veiklos dalimi.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md border border-amber-100">
+                    <h3 class="text-2xl font-bold text-amber-700">6+ Sektoriai</h3>
+                    <p class="mt-2 text-stone-600">DI pritaikymo galimybės identifikuotos gamybos, logistikos, kokybės, finansų, eksporto ir rinkodaros srityse.</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md border border-amber-100">
+                    <h3 class="text-2xl font-bold text-amber-700">Efektyvumas</h3>
+                    <p class="mt-2 text-stone-600">Pagrindinis tikslas – procesų optimizavimas, kaštų mažinimas ir produktyvumo didinimas visoje vertės grandinėje.</p>
+                </div>
+            </div>
+
+            <div class="mt-16">
+                <h2 class="text-3xl font-bold text-center text-stone-800">Rekomenduojamas DI Brandos Kelias</h2>
+                <p class="mt-2 text-center text-stone-600 max-w-2xl mx-auto">Siūlome laipsnišką DI integracijos modelį, pradedant nuo eksperimentų ir pereinant prie visapusiško diegimo.</p>
+                <div class="mt-8 relative flex flex-col md:flex-row justify-between items-center w-full max-w-5xl mx-auto space-y-8 md:space-y-0">
+                     <div class="absolute top-1/2 left-0 w-full h-0.5 bg-amber-300 hidden md:block"></div>
+                     <div class="md:hidden absolute top-0 left-1/2 w-0.5 h-full bg-amber-300"></div>
+                     <div class="flex flex-col items-center z-10 w-full md:w-1/4">
+                        <div class="w-12 h-12 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-xl shadow-lg">1</div>
+                        <div class="mt-4 bg-white p-4 rounded-lg shadow-md text-center w-60">
+                            <h4 class="font-bold text-stone-800">Eksperimentai</h4>
+                            <p class="text-sm text-stone-600 mt-1">Mažos apimties pilotiniai projektai, skirti patikrinti DI modelių vertę ir įgyti patirties.</p>
+                        </div>
+                    </div>
+                     <div class="flex flex-col items-center z-10 w-full md:w-1/4">
+                        <div class="w-12 h-12 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-xl shadow-lg">2</div>
+                        <div class="mt-4 bg-white p-4 rounded-lg shadow-md text-center w-60">
+                            <h4 class="font-bold text-stone-800">Standartizavimas</h4>
+                            <p class="text-sm text-stone-600 mt-1">Sėkmingų projektų plėtra, vidinių kompetencijų ugdymas ir DI asistentų kūrimas.</p>
+                        </div>
+                    </div>
+                     <div class="flex flex-col items-center z-10 w-full md:w-1/4">
+                        <div class="w-12 h-12 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-xl shadow-lg">3</div>
+                        <div class="mt-4 bg-white p-4 rounded-lg shadow-md text-center w-60">
+                            <h4 class="font-bold text-stone-800">Integracija</h4>
+                            <p class="text-sm text-stone-600 mt-1">DI sprendimų integravimas į pagrindines verslo sistemas (ERP, CRM) ir procesus.</p>
+                        </div>
+                    </div>
+                     <div class="flex flex-col items-center z-10 w-full md:w-1/4">
+                        <div class="w-12 h-12 rounded-full bg-amber-600 text-white flex items-center justify-center font-bold text-xl shadow-lg">4</div>
+                        <div class="mt-4 bg-white p-4 rounded-lg shadow-md text-center w-60">
+                            <h4 class="font-bold text-stone-800">Transformacija</h4>
+                            <p class="text-sm text-stone-600 mt-1">DI tampa strateginiu įrankiu, skatinančiu naujų produktų, paslaugų ir verslo modelių atsiradimą.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pritaikymo Sritys Section -->
+        <section id="sritys" class="content-section">
+            <div class="text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-amber-800">DI Pritaikymo Sritys</h1>
+                <p class="mt-4 text-lg text-stone-600 max-w-3xl mx-auto">Tyrime identifikuotos konkrečios dirbtinio intelekto taikymo galimybės įvairiuose „Malsenos“ veiklos sektoriuose. Pasirinkite sritį, kad pamatytumėte susijusias įžvalgas, geriausias praktikas ir potencialius projektus.</p>
+            </div>
+            
+            <div id="filters" class="my-8 flex flex-wrap justify-center gap-2 md:gap-4">
+                <button class="filter-btn active px-4 py-2 text-sm font-medium rounded-full border border-amber-600 text-amber-700 hover:bg-amber-100" data-filter="all">Visos Sritys</button>
+                <button class="filter-btn px-4 py-2 text-sm font-medium rounded-full border border-amber-600 text-amber-700 hover:bg-amber-100" data-filter="gamyba">Gamyba</button>
+                <button class="filter-btn px-4 py-2 text-sm font-medium rounded-full border border-amber-600 text-amber-700 hover:bg-amber-100" data-filter="kokybe">Kokybės Kontrolė</button>
+                <button class="filter-btn px-4 py-2 text-sm font-medium rounded-full border border-amber-600 text-amber-700 hover:bg-amber-100" data-filter="logistika">Logistika ir Tiekimas</button>
+                <button class="filter-btn px-4 py-2 text-sm font-medium rounded-full border border-amber-600 text-amber-700 hover:bg-amber-100" data-filter="eksportas">Eksportas</button>
+                <button class="filter-btn px-4 py-2 text-sm font-medium rounded-full border border-amber-600 text-amber-700 hover:bg-amber-100" data-filter="finansai">Finansai</button>
+                <button class="filter-btn px-4 py-2 text-sm font-medium rounded-full border border-amber-600 text-amber-700 hover:bg-amber-100" data-filter="rinkodara">Rinkodara</button>
+            </div>
+
+            <div id="opportunities-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="gamyba">
+                    <h3 class="font-bold text-xl text-amber-700">Prognozuojamoji Priežiūra</h3>
+                    <p class="mt-2 text-stone-600">DI analizuoja įrenginių sensorių duomenis, kad numatytų galimus gedimus ir optimizuotų techninės priežiūros grafikus, taip mažinant prastovas.</p>
+                    <div class="mt-4 text-xs font-semibold text-stone-500">PRAKTIKA: <span class="text-amber-800">Cargill, ADM</span></div>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="gamyba">
+                    <h3 class="font-bold text-xl text-amber-700">Gamybos Efektyvumo Optimizavimas</h3>
+                    <p class="mt-2 text-stone-600">Realaus laiko duomenų analizė leidžia identifikuoti gamybos "butelio kakliukus", optimizuoti energijos suvartojimą ir didinti našumą.</p>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="kokybe">
+                    <h3 class="font-bold text-xl text-amber-700">Automatizuotas Defektų Atpažinimas</h3>
+                    <p class="mt-2 text-stone-600">Kompiuterinės regos sistemos gali automatiškai identifikuoti grūdų ar galutinės produkcijos kokybės nuokrypius, užtikrinant aukštesnius standartus.</p>
+                    <div class="mt-4 text-xs font-semibold text-stone-500">PRAKTIKA: <span class="text-amber-800">Vokietijos grūdų perdirbėjai</span></div>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="logistika">
+                    <h3 class="font-bold text-xl text-amber-700">Paklausos Prognozavimas</h3>
+                    <p class="mt-2 text-stone-600">DI modeliai, analizuodami istorinius pardavimų duomenis, rinkos tendencijas ir sezoniškumą, gali tiksliau prognozuoti produktų paklausą.</p>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="logistika">
+                    <h3 class="font-bold text-xl text-amber-700">Maršrutų ir Atsargų Optimizavimas</h3>
+                    <p class="mt-2 text-stone-600">Remiantis paklausos prognozėmis ir realaus laiko logistikos duomenimis, DI optimizuoja transporto maršrutus ir sandėlių atsargų lygius.</p>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="eksportas">
+                    <h3 class="font-bold text-xl text-amber-700">Naujų Eksporto Rinkų Analizė</h3>
+                    <p class="mt-2 text-stone-600">DI analizuoja globalius prekybos duomenis, vartotojų tendencijas ir ekonominius rodiklius, siekiant identifikuoti perspektyviausias eksporto rinkas.</p>
+                </div>
+                 <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="finansai">
+                    <h3 class="font-bold text-xl text-amber-700">Automatizuotos Finansinės Ataskaitos</h3>
+                    <p class="mt-2 text-stone-600">Natūralios kalbos apdorojimo (NLP) įrankiai gali automatiškai generuoti finansinių ataskaitų santraukas ir įžvalgas iš ERP sistemos duomenų.</p>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="finansai">
+                    <h3 class="font-bold text-xl text-amber-700">Sukčiavimo Prevencija</h3>
+                    <p class="mt-2 text-stone-600">Anomalijų aptikimo algoritmai analizuoja finansines transakcijas ir gali realiu laiku įspėti apie įtartiną veiklą.</p>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="rinkodara">
+                    <h3 class="font-bold text-xl text-amber-700">Personalizuotos Rinkodaros Kampanijos</h3>
+                    <p class="mt-2 text-stone-600">Klientų duomenų analizė leidžia segmentuoti auditoriją ir kurti personalizuotus pasiūlymus, didinant kampanijų efektyvumą.</p>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="rinkodara">
+                    <h3 class="font-bold text-xl text-amber-700">Generatyvinis DI Vizualams</h3>
+                    <p class="mt-2 text-stone-600">DI įrankiai gali greitai generuoti vizualinį turinį socialiniams tinklams, pakuotėms ar reklamai pagal tekstinius aprašymus ("prompts").</p>
+                </div>
+                 <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="eksportas">
+                    <h3 class="font-bold text-xl text-amber-700">Klientų Elgsenos Analizė</h3>
+                    <p class="mt-2 text-stone-600">DI modeliai gali analizuoti eksporto partnerių pirkimo įpročius ir prognozuoti būsimus užsakymus, padedant geriau planuoti gamybą ir tiekimą.</p>
+                </div>
+                <div class="category-card bg-white p-6 rounded-lg shadow-md border border-amber-100" data-category="kokybe">
+                    <h3 class="font-bold text-xl text-amber-700">Žaliavų Kokybės Prognozavimas</h3>
+                    <p class="mt-2 text-stone-600">Analizuojant istorinius duomenis apie derlių, oro sąlygas ir tiekėjus, DI gali padėti prognozuoti gaunamų grūdų kokybės parametrus.</p>
+                    <div class="mt-4 text-xs font-semibold text-stone-500">PRAKTIKA: <span class="text-amber-800">JAV agrosektoriaus įmonės</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Strategija ir Rizikos Section -->
+        <section id="strategija" class="content-section">
+            <div class="text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-amber-800">Strategija ir Rizikos</h1>
+                <p class="mt-4 text-lg text-stone-600 max-w-3xl mx-auto">Sėkmingas DI diegimas reikalauja ne tik technologinių sprendimų, bet ir aiškios strategijos, rizikų valdymo bei darbuotojų kompetencijų ugdymo. Ši skiltis pateikia rekomendacijas ir aptaria svarbiausius iššūkius.</p>
+            </div>
+            
+            <div class="mt-12 bg-white p-6 md:p-8 rounded-lg shadow-lg border border-amber-100">
+                <h2 class="text-2xl md:text-3xl font-bold text-center text-stone-800">Pilotinių Projektų Matrica</h2>
+                <p class="mt-2 text-center text-stone-600 max-w-2xl mx-auto">Siūlomi projektai įvertinti pagal jų potencialų poveikį verslui ir įgyvendinimo sudėtingumą. Rekomenduojama pradėti nuo projektų, esančių viršutiniame dešiniajame kampe.</p>
+                <div class="chart-container mt-8">
+                    <canvas id="pilotProjectsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="mt-16">
+                <h2 class="text-3xl font-bold text-center text-stone-800">Rizikos ir Iššūkiai</h2>
+                <p class="mt-2 text-center text-stone-600 max-w-2xl mx-auto">Svarbiausi aspektai, kuriuos reikia įvertinti prieš pradedant DI projektus.</p>
+                <div id="accordion" class="mt-8 max-w-4xl mx-auto space-y-4">
+                    <div class="accordion-item bg-white border border-stone-200 rounded-lg shadow-sm">
+                        <button class="accordion-header w-full flex justify-between items-center text-left p-4 font-semibold text-stone-700 hover:bg-stone-50">
+                            <span>Duomenų Kokybė ir Prieinamumas</span>
+                            <span class="accordion-icon transform transition-transform duration-300">▼</span>
+                        </button>
+                        <div class="accordion-content hidden p-4 border-t border-stone-200">
+                            <p class="text-stone-600">DI modelių tikslumas tiesiogiai priklauso nuo turimų duomenų kokybės ir apimties. Būtina užtikrinti, kad duomenys būtų struktūrizuoti, išvalyti ir lengvai prieinami. Prieš pradedant projektus, reikia atlikti duomenų auditą.</p>
+                        </div>
+                    </div>
+                    <div class="accordion-item bg-white border border-stone-200 rounded-lg shadow-sm">
+                        <button class="accordion-header w-full flex justify-between items-center text-left p-4 font-semibold text-stone-700 hover:bg-stone-50">
+                            <span>Etika ir Darbuotojų Kompetencijos</span>
+                            <span class="accordion-icon transform transition-transform duration-300">▼</span>
+                        </button>
+                        <div class="accordion-content hidden p-4 border-t border-stone-200">
+                            <p class="text-stone-600">DI diegimas gali sukelti darbuotojų nerimą dėl darbo vietų. Svarbu aiškiai komunikuoti, kad DI yra įrankis, didinantis efektyvumą, o ne pakeičiantis žmones. Būtina investuoti į darbuotojų mokymus ir kompetencijų kėlimą, kad jie gebėtų dirbti su naujomis technologijomis.</p>
+                        </div>
+                    </div>
+                     <div class="accordion-item bg-white border border-stone-200 rounded-lg shadow-sm">
+                        <button class="accordion-header w-full flex justify-between items-center text-left p-4 font-semibold text-stone-700 hover:bg-stone-50">
+                            <span>Kibernetinis Saugumas ir Duomenų Apsauga</span>
+                            <span class="accordion-icon transform transition-transform duration-300">▼</span>
+                        </button>
+                        <div class="accordion-content hidden p-4 border-t border-stone-200">
+                            <p class="text-stone-600">DI sistemos, ypač prijungtos prie gamybos įrenginių, gali tapti kibernetinių atakų taikiniu. Būtina užtikrinti aukščiausio lygio saugumo standartus. Taip pat svarbu laikytis GDPR ir kitų duomenų apsaugos reglamentų, ypač dirbant su klientų ar darbuotojų duomenimis.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- DI Kontekstas Section -->
+        <section id="kontekstas" class="content-section">
+            <div class="text-center">
+                <h1 class="text-4xl md:text-5xl font-bold text-amber-800">Dirbtinio Intelekto Kontekstas</h1>
+                <p class="mt-4 text-lg text-stone-600 max-w-3xl mx-auto">Ši skiltis suteikia bendrą supratimą apie dirbtinį intelektą, jo technologijas, globalias tendencijas ir teisinį reguliavimą, svarbų planuojant DI diegimą.</p>
+            </div>
+            
+            <div class="mt-12 max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-6 rounded-lg shadow-md border border-amber-100">
+                    <h2 class="text-2xl font-bold text-amber-700">Pagrindinės DI Technologijos</h2>
+                    <ul class="mt-4 space-y-3 text-stone-600 list-disc list-inside">
+                        <li><strong>Mašininis mokymasis (ML):</strong> Algoritmai, kurie mokosi iš duomenų ir daro prognozes ar sprendimus be tiesioginio programavimo.</li>
+                        <li><strong>Gilusis mokymasis (DL):</strong> ML subkategorija, naudojanti neuroninius tinklus su daug sluoksnių, ypač efektyvi vaizdų ir kalbos atpažinimui.</li>
+                        <li><strong>Natūralios kalbos apdorojimas (NLP):</strong> Leidžia kompiuteriams suprasti, interpretuoti ir generuoti žmogaus kalbą.</li>
+                        <li><strong>Kompiuterinė rega:</strong> Technologija, leidžianti mašinoms "matyti" ir interpretuoti vaizdinę informaciją iš paveikslėlių ar vaizdo įrašų.</li>
+                    </ul>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md border border-amber-100">
+                    <h2 class="text-2xl font-bold text-amber-700">Globalios Tendencijos ir Reguliavimas</h2>
+                    <p class="mt-4 text-stone-600">DI plėtra yra globalus reiškinys, tačiau skirtingi regionai (ES, JAV, Azija) taiko skirtingus požiūrius į inovacijas ir reguliavimą.</p>
+                    <p class="mt-4 text-stone-600">Europos Sąjungoje pagrindinis teisinis aktas yra <span class="font-semibold text-stone-800">ES Dirbtinio Intelekto Aktas (AI Act)</span>, kuris klasifikuoja DI sistemas pagal rizikos lygį. Planuojant DI sprendimus, būtina atsižvelgti į jo reikalavimus, ypač jei sistema laikoma didelės rizikos.</p>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="bg-white mt-16 border-t border-stone-200">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-stone-500">
+            <p>&copy; 2025 UAB „Malsena“ Strateginio DI Tyrimo Ataskaita. Visos teisės saugomos.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.content-section');
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const hamburgerIcon = document.getElementById('hamburger-icon');
+            const closeIcon = document.getElementById('close-icon');
+
+            function updateActiveState(hash) {
+                let activeHash = hash || window.location.hash || '#pagrindinis';
+                if (!document.querySelector(activeHash)) {
+                    activeHash = '#pagrindinis';
+                }
+
+                navLinks.forEach(link => {
+                    if (link.getAttribute('href') === activeHash) {
+                        link.classList.add('active');
+                    } else {
+                        link.classList.remove('active');
+                    }
+                });
+
+                sections.forEach(section => {
+                    if ('#' + section.id === activeHash) {
+                        section.classList.add('active');
+                    } else {
+                        section.classList.remove('active');
+                    }
+                });
+
+                mobileMenu.classList.add('hidden');
+                hamburgerIcon.classList.remove('hidden');
+                closeIcon.classList.add('hidden');
+                mobileMenuButton.setAttribute('aria-expanded', 'false');
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetHash = this.getAttribute('href');
+                    history.pushState(null, null, targetHash);
+                    updateActiveState(targetHash);
+                     window.scrollTo(0, 0);
+                });
+            });
+            
+            window.addEventListener('popstate', () => updateActiveState(window.location.hash));
+            updateActiveState(window.location.hash);
+
+            mobileMenuButton.addEventListener('click', () => {
+                const isExpanded = mobileMenuButton.getAttribute('aria-expanded') === 'true';
+                mobileMenuButton.setAttribute('aria-expanded', !isExpanded);
+                mobileMenu.classList.toggle('hidden');
+                hamburgerIcon.classList.toggle('hidden');
+                closeIcon.classList.toggle('hidden');
+            });
+
+
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const opportunityCards = document.querySelectorAll('.category-card');
+
+            filterButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const filter = button.dataset.filter;
+                    
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+
+                    opportunityCards.forEach(card => {
+                        card.style.transform = 'scale(0.9)';
+                        card.style.opacity = '0';
+                        setTimeout(() => {
+                           if (filter === 'all' || card.dataset.category === filter) {
+                                card.style.display = 'block';
+                                setTimeout(() => {
+                                    card.style.transform = 'scale(1)';
+                                    card.style.opacity = '1';
+                                }, 50);
+                            } else {
+                                card.style.display = 'none';
+                            }
+                        }, 300);
+                    });
+                });
+            });
+
+            const accordionItems = document.querySelectorAll('.accordion-item');
+            accordionItems.forEach(item => {
+                const header = item.querySelector('.accordion-header');
+                const content = item.querySelector('.accordion-content');
+                const icon = item.querySelector('.accordion-icon');
+
+                header.addEventListener('click', () => {
+                    const isVisible = !content.classList.contains('hidden');
+                    if(isVisible) {
+                        content.classList.add('hidden');
+                        icon.classList.remove('rotate-180');
+                    } else {
+                        content.classList.remove('hidden');
+                        icon.classList.add('rotate-180');
+                    }
+                });
+            });
+            
+            const ctx = document.getElementById('pilotProjectsChart');
+            if(ctx) {
+                const data = {
+                    datasets: [{
+                        label: 'Didelis Poveikis / Lengvas Įgyvendinimas',
+                        data: [
+                            {x: 8, y: 9, r: 15, label: 'DI Asistentas Tiekimui'},
+                            {x: 7, y: 8, r: 15, label: 'Generatyvinis DI Rinkodaros Vizualams'},
+                        ],
+                        backgroundColor: 'rgba(180, 83, 9, 0.7)'
+                    }, {
+                        label: 'Didelis Poveikis / Sunkus Įgyvendinimas',
+                        data: [
+                            {x: 9, y: 4, r: 20, label: 'Prognozuojamoji Priežiūra Gamyboje'},
+                            {x: 8, y: 5, r: 20, label: 'Automatizuotas Defektų Atpažinimas'},
+                        ],
+                        backgroundColor: 'rgba(217, 119, 6, 0.7)'
+                    }, {
+                        label: 'Mažas Poveikis / Lengvas Įgyvendinimas',
+                        data: [
+                            {x: 4, y: 7, r: 10, label: 'Automatizuotos Ataskaitų Santraukos'},
+                        ],
+                        backgroundColor: 'rgba(234, 179, 8, 0.7)'
+                    },
+                    {
+                        label: 'Mažas Poveikis / Sunkus Įgyvendinimas',
+                        data: [
+                           {x: 5, y: 3, r: 12, label: 'Tikslios Žaliavų Kokybės Prognozės'},
+                        ],
+                        backgroundColor: 'rgba(202, 138, 4, 0.7)'
+                    }]
+                };
+
+                new Chart(ctx, {
+                    type: 'bubble',
+                    data: data,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.raw.label;
+                                    }
+                                }
+                            },
+                             title: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                min: 0,
+                                max: 10,
+                                title: {
+                                    display: true,
+                                    text: 'Įgyvendinimo Sudėtingumas (0 - sunku, 10 - lengva)'
+                                }
+                            },
+                            x: {
+                                min: 0,
+                                max: 10,
+                                title: {
+                                    display: true,
+                                    text: 'Potencialus Poveikis (0 - mažas, 10 - didelis)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>
